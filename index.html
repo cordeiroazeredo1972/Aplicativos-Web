@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Árvore Genealógica</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#16324f;--mut:#64748b;--line:#dbe3ec;--acc:#2f6f8f;--soft:#e8f1f6;--chip:#f3f6f9}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif;font-size:14px}
+.wrap{max-width:1320px;margin:0 auto;padding:20px}
+h1{font-size:20px;margin:0 0 14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+.stat,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px}
+.stat{padding:14px 18px}
+.stat small{display:block;color:var(--mut);font-size:12px}
+.stat b{font-size:26px}
+.layout{display:grid;grid-template-columns:290px 1fr;gap:18px;align-items:start}
+.panel h2{font-size:14px;margin:0;padding:16px 18px;border-bottom:1px solid var(--line)}
+.side{position:sticky;top:12px;max-height:calc(100vh - 24px);display:flex;flex-direction:column}
+.side .search{padding:12px 12px 4px}
+.side input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px;background:#fafcfd}
+.list{overflow:auto;padding:8px}
+.item{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px;cursor:pointer}
+.item:hover{background:#f5f8fa}.item.sel{background:var(--soft)}
+.item b{display:block;font-size:13px}.item small{color:var(--mut);font-size:11px;font-weight:600}
+.av{flex:none;width:40px;height:40px;border-radius:50%;background:var(--soft);color:var(--ink);display:grid;place-items:center;font-weight:800;font-size:13px;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.main{display:flex;flex-direction:column;gap:18px;min-width:0}
+.head{padding:20px;display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.head .big{width:96px;height:96px;border-radius:20px;font-size:28px}
+.head .info{flex:1;min-width:240px}
+.head h3{margin:4px 0 2px;font-size:22px}
+.head .sub{color:var(--mut);font-size:12px}
+.facts{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.fact{background:var(--chip);border-radius:10px;padding:8px 12px;min-width:110px}
+.fact small{display:block;color:var(--mut);font-size:10px;text-transform:uppercase;letter-spacing:.3px}
+.fact b{font-size:13px}
+.tabs{display:flex;gap:6px;padding:12px 18px 0;border-bottom:1px solid var(--line)}
+.tab{padding:9px 14px;border-radius:10px 10px 0 0;cursor:pointer;font-weight:600;color:var(--mut);font-size:13px}
+.tab.on{color:var(--ink);background:var(--soft)}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;padding:16px}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px;min-height:120px}
+.box h4{margin:0 0 10px;font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px}
+.none{color:var(--mut);font-size:13px}
+.chip{display:flex;align-items:center;gap:8px;background:var(--chip);color:var(--acc);font-weight:600;font-size:12px;padding:6px 10px;border-radius:8px;margin-bottom:8px;cursor:pointer;width:fit-content;max-width:100%}
+.chip:hover{background:var(--soft)}
+.chip em{font-style:normal;color:var(--mut);font-weight:500}
+.gens{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:16px 24px 24px;text-align:center}
+.gens h4{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;margin:0 0 12px}
+.gc{display:flex;flex-direction:column;gap:10px;align-items:center}
+.pc{display:flex;gap:8px;align-items:center;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;min-width:190px;max-width:230px;text-align:left}
+.pc:hover{border-color:var(--acc)}
+.pc.me{border:2px solid var(--acc);background:var(--soft)}
+.pc .av{width:34px;height:34px;font-size:11px}
+.pc b{display:block;font-size:12px;line-height:1.2}.pc small{color:var(--mut);font-size:10px}
+.pc.empty{cursor:default;justify-content:center;color:var(--mut);font-size:11px}
+/* árvore */
+.treewrap{overflow:auto;padding:24px 16px}
+.tree{display:flex;align-items:center;width:max-content;margin:0 auto}
+.a-n,.d-n{display:flex;align-items:center}
+.a-k,.d-k{display:flex;flex-direction:column;justify-content:center}
+.a-w{position:relative;padding:5px 20px 5px 0}
+.d-w{position:relative;padding:5px 0 5px 20px}
+.a-w::before,.a-w::after,.d-w::before,.d-w::after{content:"";position:absolute;border-color:#b7c4d1;border-style:solid;border-width:0}
+.a-w::after{right:0;top:50%;width:20px;border-top-width:1px}
+.a-w::before{right:0;border-right-width:1px;top:0;bottom:0}
+.a-w:first-child::before{top:50%}.a-w:last-child::before{bottom:50%}
+.a-w:only-child::before{display:none}
+.d-w::after{left:0;top:50%;width:20px;border-top-width:1px}
+.d-w::before{left:0;border-left-width:1px;top:0;bottom:0}
+.d-w:first-child::before{top:50%}.d-w:last-child::before{bottom:50%}
+.d-w:only-child::before{display:none}
+.tree .pc{position:relative;min-width:170px;max-width:200px}
+/* cônjuges/unioes na árvore */
+.couple-wrap{display:flex;align-items:center;gap:12px;flex:none}
+.partner-list{display:flex;flex-direction:column;justify-content:center;gap:12px;padding:6px 0}
+.partner-item{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding-right:12px}
+.partner-item::after{content:"";position:absolute;right:0;top:50%;width:12px;border-top:1px solid #b7c4d1}
+.partner-item .pc{min-width:170px;max-width:200px}
+.partner-meta{font-size:10px;line-height:1.35;color:var(--mut);text-align:center;max-width:200px}
+.partner-meta b{color:var(--acc);font-weight:700}
+.couple-wrap>.pc.me{margin:0}
+.tree .hl{margin-left:20px}.tree .hr{margin-right:20px}
+.tree .hl::before{content:"";position:absolute;left:-20px;top:50%;width:20px;border-top:1px solid #b7c4d1}
+.tree .hr::after{content:"";position:absolute;right:-20px;top:50%;width:20px;border-top:1px solid #b7c4d1}
+.note{color:var(--mut);font-size:11px;text-align:center;margin:18px 0 4px}
+.err{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px 16px;border-radius:12px;margin-bottom:14px;font-size:13px}
+@media(max-width:900px){.layout{grid-template-columns:1fr}.side{position:static;max-height:340px}.grid4{grid-template-columns:1fr 1fr}.gens{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr 1fr}}
+@media(max-width:520px){.grid4{grid-template-columns:1fr}.stat b{font-size:20px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 id="titulo">Árvore Genealógica</h1>
+  <div id="aviso"></div>
+  <div class="stats">
+    <div class="stat"><small>Pessoas cadastradas</small><b id="s1">0</b></div>
+    <div class="stat"><small>Relacionamentos</small><b id="s2">0</b></div>
+    <div class="stat"><small>Gerações identificadas*</small><b id="s3">0</b></div>
+  </div>
+  <div class="layout">
+    <aside class="panel side">
+      <h2>Familiares</h2>
+      <div class="search"><input id="q" placeholder="Buscar nome, apelido ou ID..."></div>
+      <div class="list" id="lista"></div>
+    </aside>
+    <section class="main" id="main"></section>
+  </div>
+  <p class="note">*Estimativa baseada nos vínculos de filiação informados na planilha. O dashboard não altera o arquivo original.</p>
+</div>
+
+<script>
+/* =====================  CONFIGURAÇÃO  =====================
+   1) No Google Sheets: Arquivo > Compartilhar > Publicar na web
+   2) Escolha a aba "Tabela_1", formato "Valores separados por vírgula (.csv)" > Publicar > copie o link
+   3) Repita para a aba "Tabela_2"
+   4) Cole os dois links abaixo. Enquanto estiverem vazios, aparecem dados de exemplo.            */
+const CONFIG = {
+  TITULO: "Família Cordeiro Azeredo",
+  URL_PESSOAS: "https://docs.google.com/spreadsheets/d/e/2PACX-1vSsNVbuVcbgKTR6RcvmcHvlHHkvJKYVbN3NsXjxpp-HKLmMpXi93oJvHZ32vOdE8nx-QnhdIKRPX_82/pub?gid=0&single=true&output=csv",
+  URL_UNIOES:  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSsNVbuVcbgKTR6RcvmcHvlHHkvJKYVbN3NsXjxpp-HKLmMpXi93oJvHZ32vOdE8nx-QnhdIKRPX_82/pub?gid=1277447131&single=true&output=csv",
+  // Privacidade para pessoas vivas: "completo" = mostra tudo | "ano" = só o ano de nascimento e esconde a localidade
+  PRIVACIDADE_VIVOS: "completo"
+};
+
+/* ----- dados de exemplo (usados se as URLs estiverem vazias) ----- */
+const DEMO_PESSOAS = `ID,Nome completo,Apelido,Foto,Data de nascimento,Sexo,Local de nascimento,Estado,País,Está vivo?,Data de falecimento,ID Pai,ID Mãe
+1,Silas Cordeiro Azeredo,Silas,,17/04/1972,M,Aracruz,ES,Brasil,Sim,,2,3
+2,Christovão Corrente Azeredo,Christovão,,25/08/1945,M,Aracruz,ES,Brasil,Sim,,,
+3,Maria da Penha Cordeiro Azeredo,Penha,,03/01/1950,F,Aracruz,ES,Brasil,Não,15/12/2015,,
+4,Rosangela Marin Cavaglieri Azeredo,Rose,,22/10/1974,F,Aracruz,ES,Brasil,Sim,,,
+5,Julia Cavaglieri Azeredo,Julia,,03/09/1998,F,Vitória,ES,Brasil,Sim,,1,4
+6,Milena Cavaglieri Azeredo,Milena,,15/09/2003,F,Serra,ES,Brasil,Sim,,1,4
+7,Paulo Cordeiro Azeredo,Paulo,,22/02/1983,M,Aracruz,ES,Brasil,Sim,,2,3
+8,Denise Cordeiro Azeredo,Denise,,22/10/1975,F,Aracruz,ES,Brasil,Sim,,2,3
+9,Débora Cordeiro Azeredo,Débora,,19/04/1972,F,Diadema,SP,Brasil,Sim,,2,3`;
+const DEMO_UNIOES = `ID Relação,Pessoa 1 ID,Pessoa 2 ID,Tipo de união / vínculo,Situação da relação,Data de início,Data de término,Observações
+1,1,4,Casamento Civil,Ativa,28/03/1998,,
+2,2,3,Casamento civil,Encerrada por falecimento,18/04/1970,15/12/2015,`;
+
+/* ----- utilidades ----- */
+const norm = s => String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function parseCSV(text){
+  const rows=[];let row=[],f="",q=false;
+  text=text.replace(/^\uFEFF/,"");
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){ if(c=='"'){ if(text[i+1]=='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c=='"') q=true;
+    else if(c==","){row.push(f);f="";}
+    else if(c=="\n"||c=="\r"){ if(c=="\r"&&text[i+1]=="\n")i++; row.push(f);f="";rows.push(row);row=[]; }
+    else f+=c;
+  }
+  if(f!==""||row.length){row.push(f);rows.push(row);}
+  return rows.filter(r=>r.some(x=>x.trim()!==""));
+}
+function toObjects(text,aliases,isHeader){
+  const rows=parseCSV(text); if(!rows.length) return [];
+  let hi=isHeader?rows.findIndex(r=>isHeader(r.map(norm))):0; if(hi<0)hi=0;   // acha a linha de cabeçalho mesmo com títulos acima
+  const heads=rows[hi].map(norm);
+  const idx={};
+  for(const [key,names] of Object.entries(aliases)){
+    for(const n of names){ const i=heads.indexOf(n); if(i>=0){idx[key]=i;break;} }
+  }
+  return rows.slice(hi+1).map(r=>{const o={};for(const k in aliases)o[k]=idx[k]>=0?(r[idx[k]]||"").trim():"";return o;});
+}
+const idOk = v => { const m=String(v||"").trim().match(/^(\d+)(?:[.,]0+)?$/); return m?m[1]:""; };
+const ehCabPessoas = h => h.includes("id") && (h.includes("nomecompleto")||h.includes("nome"));
+const ehCabUnioes  = h => h.includes("pessoa1id");
+const pareceUnioes = t => (t||"").split(/\r?\n/).slice(0,6).some(l=>ehCabUnioes(parseCSV(l)[0]?.map(norm)||[]));
+
+const A_PESSOAS={id:["id"],nome:["nomecompleto","nome"],apelido:["apelido"],foto:["foto","urldafoto","iddafoto","fotourl","linkdafoto"],
+  nasc:["datadenascimento","datanascimento","nascimento"],sexo:["sexo"],local:["localdenascimento","local","cidade"],estado:["estado","uf"],pais:["pais"],
+  vivo:["estavivo","vivo"],morte:["datadefalecimento","datafalecimento","falecimento"],pai:["idpai","iddopai","pai"],mae:["idmae","iddamae","mae"]};
+const A_UNIOES={id:["idrelacao","id"],p1:["pessoa1id"],p2:["pessoa2id"],tipo:["tipodeuniaovinculo","tipo"],sit:["situacaodarelacao","situacao"],
+  ini:["datadeinicio","inicio"],fim:["datadetermino","termino","fim"],obs:["observacoes"]};
+
+let P=[],U=[],byId=new Map(),sel=null,view="vinculos";
+
+/* ----- foto: aceita link do Drive, ID do arquivo ou URL de imagem ----- */
+function fotoURL(v){
+  v=(v||"").trim(); if(!v) return "";
+  let m=v.match(/\/d\/([\w-]{15,})/)||v.match(/[?&]id=([\w-]{15,})/);
+  if(m) return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w400`;
+  if(/^[\w-]{25,}$/.test(v)) return `https://drive.google.com/thumbnail?id=${v}&sz=w400`;
+  if(/^https?:\/\//.test(v)) return v;
+  return "";
+}
+const iniciais = n => (n||"?").split(/\s+/).filter(w=>w.length>2||/^[A-ZÀ-Ý]/.test(w)).map(w=>w[0]).slice(0,2).join("").toUpperCase()||"?";
+function avatar(p,cls=""){
+  const u=fotoURL(p.foto), ini=esc(iniciais(p.nome));
+  return `<div class="av ${cls}">${u?`<img src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.textContent='${ini}'">`:ini}</div>`;
+}
+
+/* ----- datas e privacidade ----- */
+function anoCheio(a){ a=String(a); if(a.length===4) return +a; const n=+a, atual=new Date().getFullYear()%100; return (n>atual?1900:2000)+n; }   // 45 -> 1945, 03 -> 2003
+function normData(s){const m=(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/);return m?`${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${anoCheio(m[3])}`:(s||"");}
+function parseData(s){const m=(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/);return m?new Date(anoCheio(m[3]),+m[2]-1,+m[1]):null;}
+const vivo = p => !/^n[aã]o/i.test((p.vivo||"").trim()) && !p.morte;
+const oculta = p => CONFIG.PRIVACIDADE_VIVOS==="ano" && vivo(p);
+function nascTxt(p){ if(!p.nasc) return "—"; if(oculta(p)){const d=parseData(p.nasc);return d?String(d.getFullYear()):"—";} return p.nasc; }
+function localTxt(p){ if(oculta(p)) return "—"; const t=[p.local,p.estado,p.pais].filter(Boolean).join(" / "); return t||"—"; }
+function idadeTxt(p){
+  const n=parseData(p.nasc); if(!n) return "";
+  const f=vivo(p)?new Date():parseData(p.morte); if(!f) return "";
+  let a=f.getFullYear()-n.getFullYear(); const dm=(f.getMonth()-n.getMonth())||(f.getDate()-n.getDate()); if(dm<0)a--;
+  return a>=0?`${a} anos${vivo(p)?"":" (ao falecer)"}`:"";
+}
+
+/* ----- relações ----- */
+const pais = p => [p.pai,p.mae].filter(i=>i&&byId.has(i)).map(i=>byId.get(i));
+const filhos = p => P.filter(x=>x.pai===p.id||x.mae===p.id).sort(porNasc);
+const irmaos = p => P.filter(x=>x.id!==p.id && ((p.pai&&x.pai===p.pai)||(p.mae&&x.mae===p.mae))).sort(porNasc);
+const conjuges = p => U.filter(u=>u.p1===p.id||u.p2===p.id).map(u=>({u,pessoa:byId.get(u.p1===p.id?u.p2:u.p1)})).filter(x=>x.pessoa);
+function porNasc(a,b){const x=parseData(a.nasc),y=parseData(b.nasc);return (x?+x:9e15)-(y?+y:9e15);}
+function geracoes(){
+  const memo=new Map();
+  const g=(p,seen=new Set())=>{ if(memo.has(p.id))return memo.get(p.id); if(seen.has(p.id))return 1; seen.add(p.id);
+    const r=1+Math.max(0,...pais(p).map(x=>g(x,seen))); memo.set(p.id,r); return r; };
+  return P.length?Math.max(...P.map(p=>g(p))):0;
+}
+
+/* ----- renderização ----- */
+function chip(p,extra=""){return `<div class="chip" data-id="${esc(p.id)}">${esc(p.nome)}${extra?` <em>${esc(extra)}</em>`:""}</div>`;}
+function box(titulo,itens){return `<div class="box"><h4>${titulo} · ${itens.length}</h4>${itens.length?itens.join(""):'<div class="none">Não identificado</div>'}</div>`;}
+function pcard(p,cls=""){return `<div class="pc ${cls}" data-id="${esc(p.id)}">${avatar(p)}<div><b>${esc(p.apelido&&p.apelido!==p.nome?p.nome:p.nome)}</b><small>ID ${esc(p.id)} · ${esc(nascTxt(p))}</small></div></div>`;}
+
+function renderLista(){
+  const t=norm(document.getElementById("q").value);
+  const arr=P.filter(p=>!t||norm(p.nome+p.apelido+p.id).includes(t));
+  document.getElementById("lista").innerHTML=arr.map(p=>`<div class="item ${p.id===sel?"sel":""}" data-id="${esc(p.id)}">${avatar(p)}<div><b>${esc(p.nome)}</b><small>ID ${esc(p.id)} · ${esc(nascTxt(p))}</small></div></div>`).join("")||'<div class="none" style="padding:12px">Nenhum resultado</div>';
+}
+function ascTree(p,d,seen){
+  const ps=d>0?pais(p).filter(x=>!seen.has(x.id)):[];
+  const k=ps.map(x=>{const s=new Set(seen);s.add(x.id);return ascTree(x,d-1,s);}).join("");
+  return `<div class="a-w"><div class="a-n">${k?`<div class="a-k">${k}</div>`:""}${pcard(p,k?"hl":"")}</div></div>`;
+}
+function descTree(p,d,seen){
+  const fs=d>0?filhos(p).filter(x=>!seen.has(x.id)):[];
+  const k=fs.map(x=>{const s=new Set(seen);s.add(x.id);return descTree(x,d-1,s);}).join("");
+  return `<div class="d-w"><div class="d-n">${pcard(p,k?"hr":"")}${k?`<div class="d-k">${k}</div>`:""}</div></div>`;
+}
+function parceirosTree(lista){
+  if(!lista.length) return "";
+  return `<div class="partner-list">${lista.map(({u,pessoa})=>{
+    const detalhes=[u.tipo,u.sit].filter(Boolean).join(" · ");
+    const periodo=[u.ini?`Início: ${u.ini}`:"",u.fim?`Término: ${u.fim}`:""].filter(Boolean).join(" · ");
+    return `<div class="partner-item">${pcard(pessoa)}${detalhes||periodo?`<div class="partner-meta"><b>${esc(detalhes||"Relacionamento")}</b>${periodo?`<br>${esc(periodo)}`:""}</div>`:""}</div>`;
+  }).join("")}</div>`;
+}
+function renderMain(){
+  const p=byId.get(sel); const el=document.getElementById("main");
+  if(!p){el.innerHTML='<div class="panel head">Nenhuma pessoa cadastrada.</div>';return;}
+  const pa=pais(p),fi=filhos(p),ir=irmaos(p),co=conjuges(p);
+  const idade=idadeTxt(p);
+  const fatos=[["Nascimento",nascTxt(p)],["Sexo",p.sexo||"—"],["Localidade",localTxt(p)],
+    ...(!vivo(p)?[["Falecimento",p.morte||"Falecido(a)"]]:[]),
+    ["ID do pai",p.pai||"—"],["ID da mãe",p.mae||"—"]];
+  let body;
+  if(view==="vinculos"){
+    body=`<div class="grid4">
+      ${box("Pais",pa.map(x=>chip(x)))}
+      ${box("Cônjuges / Uniões",co.map(c=>chip(c.pessoa,[c.u.tipo,c.u.sit].filter(Boolean).join(" · "))))}
+      ${box("Filhos",fi.map(x=>chip(x)))}
+      ${box("Irmãos",ir.map(x=>chip(x)))}</div>`;
+  } else if(view==="geracoes"){
+    body=`<div class="gens">
+      <div><h4>Ascendentes imediatos</h4><div class="gc">${pa.length?pa.map(x=>pcard(x)).join(""):'<div class="pc empty">Não cadastrados</div>'}</div></div>
+      <div><h4>Pessoa selecionada</h4><div class="gc">${pcard(p,"me")}</div></div>
+      <div><h4>Descendentes imediatos</h4><div class="gc">${fi.length?fi.map(x=>pcard(x)).join(""):'<div class="pc empty">Não cadastrados</div>'}</div></div></div>`;
+  } else {
+    const seen=new Set([p.id]);
+    const a=pais(p).map(x=>{const s=new Set(seen);s.add(x.id);return ascTree(x,4,s);}).join("");
+    const d=fi.map(x=>{const s=new Set(seen);s.add(x.id);return descTree(x,4,s);}).join("");
+    body=`<div class="treewrap"><div class="tree">
+      ${a?`<div class="a-k">${a}</div>`:""}<div class="couple-wrap">${parceirosTree(co)}${pcard(p,"me "+(a?"hl ":"")+(d?"hr":""))}</div>${d?`<div class="d-k">${d}</div>`:""}
+      </div></div>`;
+  }
+  el.innerHTML=`
+   <div class="panel head">${avatar(p,"big")}
+     <div class="info"><h3>${esc(p.nome)}</h3>
+       <div class="sub">${p.apelido?`Conhecido(a) como ${esc(p.apelido)} · `:""}ID ${esc(p.id)}${idade&&!oculta(p)?` · ${esc(idade)}`:""}${!vivo(p)?" · Falecido(a)":""}</div>
+       <div class="facts">${fatos.map(([a,b])=>`<div class="fact"><small>${a}</small><b>${esc(b)}</b></div>`).join("")}</div></div></div>
+   <div class="panel">
+     <div class="tabs">${[["vinculos","Vínculos familiares"],["geracoes","Visão das gerações"],["arvore","Árvore"]].map(([k,t])=>`<div class="tab ${view===k?"on":""}" data-view="${k}">${t}</div>`).join("")}</div>
+     ${body}</div>`;
+}
+function selecionar(id){ if(!byId.has(id))return; sel=id; history.replaceState(null,"","#"+id); renderLista(); renderMain(); }
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-view]"); if(t){view=t.dataset.view;renderMain();return;}
+  const i=e.target.closest("[data-id]"); if(i){selecionar(i.dataset.id); if(window.innerWidth<900)document.getElementById("main").scrollIntoView({behavior:"smooth"});}
+});
+document.getElementById("q").addEventListener("input",renderLista);
+
+async function carregar(){
+  document.getElementById("titulo").textContent=CONFIG.TITULO||"Árvore Genealógica";
+  document.title=CONFIG.TITULO||"Árvore Genealógica";
+  let tp=DEMO_PESSOAS,tu=DEMO_UNIOES;
+  if(CONFIG.URL_PESSOAS){
+    try{
+      const r=await fetch(CONFIG.URL_PESSOAS,{cache:"no-store"}); if(!r.ok)throw new Error(r.status); tp=await r.text();
+      tu=CONFIG.URL_UNIOES?await (await fetch(CONFIG.URL_UNIOES,{cache:"no-store"})).text():"";
+    }catch(err){
+      document.getElementById("aviso").innerHTML='<div class="err">Não consegui ler a planilha publicada. Confira se o link está correto e se a aba foi publicada como CSV. Mostrando dados de exemplo.</div>';
+      tp=DEMO_PESSOAS;tu=DEMO_UNIOES;
+    }
+  } else {
+    document.getElementById("aviso").innerHTML='<div class="err">Mostrando <b>dados de exemplo</b>. Cole os links CSV da sua planilha em <code>CONFIG</code> no início do script para usar seus dados.</div>';
+  }
+  if(pareceUnioes(tp)&&!pareceUnioes(tu)){ [tp,tu]=[tu,tp]; }   // links das abas trocados
+  P=toObjects(tp,A_PESSOAS,ehCabPessoas).filter(p=>idOk(p.id)).map(p=>({...p,id:idOk(p.id),pai:idOk(p.pai),mae:idOk(p.mae),nasc:normData(p.nasc),morte:normData(p.morte)}));
+  U=tu?toObjects(tu,A_UNIOES,ehCabUnioes).map(u=>({...u,p1:idOk(u.p1),p2:idOk(u.p2)})).filter(u=>u.p1&&u.p2):[];
+  if(!P.length){
+    const l=parseCSV(tp).slice(0,3).map(r=>r.map(c=>c.trim()).filter(Boolean).slice(0,8).join(" | ")).filter(Boolean);
+    document.getElementById("aviso").innerHTML='<div class="err"><b>Nenhuma pessoa encontrada</b> na aba de pessoas. Linhas lidas: '+(esc(l.join("  ⏎  "))||"(vazio)")+'<br>Confira se o link <code>URL_PESSOAS</code> é da aba com as colunas ID e Nome completo.</div>';
+  }
+  byId=new Map(P.map(p=>[p.id,p]));
+  document.getElementById("s1").textContent=P.length;
+  document.getElementById("s2").textContent=U.length;
+  document.getElementById("s3").textContent=geracoes();
+  const h=location.hash.slice(1);
+  sel=byId.has(h)?h:(P[0]&&P[0].id);
+  renderLista();renderMain();
+}
+carregar();
+</script>
+</body>
+</html>
