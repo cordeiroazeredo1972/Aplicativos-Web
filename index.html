@@ -173,10 +173,10 @@ const ehCabUnioes  = h => h.includes("pessoa1id");
 const pareceUnioes = t => (t||"").split(/\r?\n/).slice(0,6).some(l=>ehCabUnioes(parseCSV(l)[0]?.map(norm)||[]));
 
 const A_PESSOAS={id:["id"],nome:["nomecompleto","nome"],apelido:["apelido"],foto:["foto","urldafoto","iddafoto","fotourl","linkdafoto"],
-  nasc:["datadenascimento","nascimento"],sexo:["sexo"],local:["localdenascimento","local","cidade"],estado:["estado","uf"],pais:["pais"],
-  vivo:["estavivo","vivo"],morte:["datadefalecimento","falecimento"],pai:["idpai"],mae:["idmae"]};
+  nasc:["datadenascimento","datanascimento","nascimento"],sexo:["sexo"],local:["localdenascimento","local","cidade"],estado:["estado","uf"],pais:["pais"],
+  vivo:["estavivo","vivo"],morte:["datadefalecimento","datafalecimento","falecimento"],pai:["idpai","iddopai","pai"],mae:["idmae","iddamae","mae"]};
 const A_UNIOES={id:["idrelacao","id"],p1:["pessoa1id"],p2:["pessoa2id"],tipo:["tipodeuniaovinculo","tipo"],sit:["situacaodarelacao","situacao"],
-  ini:["datadeinicio","inicio"],fim:["datadetermino","termino"],obs:["observacoes"]};
+  ini:["datadeinicio","inicio"],fim:["datadetermino","termino","fim"],obs:["observacoes"]};
 
 let P=[],U=[],byId=new Map(),sel=null,view="vinculos";
 
@@ -196,7 +196,9 @@ function avatar(p,cls=""){
 }
 
 /* ----- datas e privacidade ----- */
-function parseData(s){const m=(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?new Date(+m[3],+m[2]-1,+m[1]):null;}
+function anoCheio(a){ a=String(a); if(a.length===4) return +a; const n=+a, atual=new Date().getFullYear()%100; return (n>atual?1900:2000)+n; }   // 45 -> 1945, 03 -> 2003
+function normData(s){const m=(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/);return m?`${m[1].padStart(2,"0")}/${m[2].padStart(2,"0")}/${anoCheio(m[3])}`:(s||"");}
+function parseData(s){const m=(s||"").match(/(\d{1,2})\/(\d{1,2})\/(\d{2}|\d{4})\b/);return m?new Date(anoCheio(m[3]),+m[2]-1,+m[1]):null;}
 const vivo = p => !/^n[aã]o/i.test((p.vivo||"").trim()) && !p.morte;
 const oculta = p => CONFIG.PRIVACIDADE_VIVOS==="ano" && vivo(p);
 function nascTxt(p){ if(!p.nasc) return "—"; if(oculta(p)){const d=parseData(p.nasc);return d?String(d.getFullYear()):"—";} return p.nasc; }
@@ -310,7 +312,7 @@ async function carregar(){
     document.getElementById("aviso").innerHTML='<div class="err">Mostrando <b>dados de exemplo</b>. Cole os links CSV da sua planilha em <code>CONFIG</code> no início do script para usar seus dados.</div>';
   }
   if(pareceUnioes(tp)&&!pareceUnioes(tu)){ [tp,tu]=[tu,tp]; }   // links das abas trocados
-  P=toObjects(tp,A_PESSOAS,ehCabPessoas).filter(p=>idOk(p.id)).map(p=>({...p,id:idOk(p.id),pai:idOk(p.pai),mae:idOk(p.mae)}));
+  P=toObjects(tp,A_PESSOAS,ehCabPessoas).filter(p=>idOk(p.id)).map(p=>({...p,id:idOk(p.id),pai:idOk(p.pai),mae:idOk(p.mae),nasc:normData(p.nasc),morte:normData(p.morte)}));
   U=tu?toObjects(tu,A_UNIOES,ehCabUnioes).map(u=>({...u,p1:idOk(u.p1),p2:idOk(u.p2)})).filter(u=>u.p1&&u.p2):[];
   if(!P.length){
     const l=parseCSV(tp).slice(0,3).map(r=>r.map(c=>c.trim()).filter(Boolean).slice(0,8).join(" | ")).filter(Boolean);
